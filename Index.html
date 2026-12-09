@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>FeedStock Manager</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101820">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" href="icon.svg">
+    <link rel="apple-touch-icon" href="icon.svg">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+
+    <style>
+        body {
+            background: #101820;
+            color: white;
+            font-family: Arial;
+            padding: 15px;
+        }
+
+        h1 { color: #4ade80; }
+
+        .card {
+            background: #1e293b;
+            padding: 15px;
+            margin: 12px 0;
+            border-radius: 12px;
+        }
+
+        input, select, button {
+            width: 100%;
+            padding: 12px;
+            margin: 7px 0;
+            border: none;
+            border-radius: 7px;
+            box-sizing: border-box;
+            font-size: 15px;
+        }
+
+        input, select {
+            background: #334155;
+            color: white;
+        }
+
+        button {
+            background: #16a34a;
+            color: white;
+            font-weight: bold;
+        }
+
+        .blue { background: #2563eb; }
+        .orange { background: #d97706; }
+
+        .number {
+            color: #4ade80;
+            font-size: 23px;
+        }
+
+        .loss { color: #f87171; }
+
+        label {
+            display: block;
+            margin-top: 10px;
+            font-size: 14px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+        }
+
+        td, th {
+            padding: 9px 4px;
+            border-bottom: 1px solid #475569;
+            text-align: left;
+        }
+
+        .del { background: #dc2626; width: auto; padding: 4px 9px; margin: 0; font-size: 12px; }
+        .low { color: #f87171; font-weight: bold; }
+
+        .small {
+            color: #cbd5e1;
+            font-size: 12px;
+        }
+    </style>
+</head>
+
+<body>
+
+<h1>FeedStock Manager</h1>
+<p>Business Management Dashboard</p>
+
+<!-- DASHBOARD -->
+
+<div class="card">
+    <h3>Total Products</h3>
+    <div class="number" id="products">0</div>
+</div>
+
+<div class="card">
+    <h3>Total Stock</h3>
+    <div class="number" id="stock">0 Bags</div>
+</div>
+
+<div class="card">
+    <h3>Today's Sales</h3>
+    <div class="number" id="sales">₹0</div>
+</div>
+
+<div class="card">
+    <h3>Gross Profit</h3>
+    <div class="number" id="profit">₹0</div>
+</div>
+
+<div class="card">
+    <h3>Today's Expenses</h3>
+    <div class="number" id="todayExpenses">₹0</div>
+</div>
+
+<div class="card">
+    <h3>Today's Net Profit / Loss</h3>
+    <div class="number" id="todayNet">₹0</div>
+</div>
+
+<!-- STOCK MANAGEMENT -->
+
+<div class="card">
+    <h3>Stock In / Stock Out</h3>
+
+    <label>Transaction Type</label>
+    <select id="type" onchange="changePartyLabel()">
+        <option value="in">Stock In (माल आला)</option>
+        <option value="out">Stock Out (माल विकला)</option>
+    </select>
+
+    <label>Product Name</label>
+    <input id="name" list="productList" placeholder="Cattle Feed">
+    <datalist id="productList"></datalist>
+
+    <label id="partyLabel">Supplier Name</label>
+    <input id="party" list="partyList" placeholder="Supplier Name">
+    <datalist id="partyList"></datalist>
+
+    <label>Mobile Number (Optional)</label>
+    <input id="phone" type="tel" placeholder="Mobile Number">
+
+    <label>Quantity (Bags)</label>
+    <input id="qty" type="number" min="0.01" step="any">
+
+    <label>Rate Per Bag (₹)</label>
+    <input id="rate" type="number" min="0.01" step="any">
+
+    <label>Date</label>
+    <input id="date" type="date">
+
+    <button onclick="addTransaction()">
+        Save Transaction
+    </button>
+</div>
+
+<!-- STOCK LIST -->
+
+<div class="card">
+    <h3>Available Stock</h3>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Product</th>
+                <th>Stock</th>
+                <th>Avg Cost</th>
+            </tr>
+        </thead>
+
+        <tbody id="stockList"></tbody>
+    </table>
+</div>
+
+<!-- EXPENSE MANAGEMENT -->
+
+<div class="card">
+    <h3>Add Business Expense</h3>
+
+    <label>Expense Category</label>
+    <select id="expenseType">
+        <option value="Transport">Transport</option>
+        <option value="Shop Rent">Shop Rent</option>
+        <option value="Salary">Salary</option>
+        <option value="Electricity">Electricity</option>
+        <option value="Other">Other</option>
+    </select>
+
+    <label>Expense Description</label>
+    <input id="expenseNote"
+           placeholder="उदा. मालाची वाहतूक">
+
+    <label>Amount (₹)</label>
+    <input id="expenseAmount"
+           type="number" min="0.01" step="any"
+           placeholder="500">
+
+    <label>Expense Date</label>
+    <input id="expenseDate" type="date">
+
+    <button onclick="addExpense()">
+        Save Expense
+    </button>
+</div>
+
+<!-- DATE WISE REPORT -->
+
+<div class="card">
+    <h3>Date Wise Business Report</h3>
+
+    <label>From Date</label>
+    <input type="date" id="fromDate">
+
+    <label>To Date</label>
+    <input type="date" id="toDate">
+
+    <button class="blue" onclick="showReport(true)">
+        Generate Report
+    </button>
+
+    <h4>Total Purchase</h4>
+    <div class="number" id="purchaseReport">₹0</div>
+
+    <h4>Total Sales</h4>
+    <div class="number" id="salesReport">₹0</div>
+
+    <h4>Gross Profit</h4>
+    <div class="number" id="profitReport">₹0</div>
+
+    <h4>Total Expenses</h4>
+    <div class="number" id="expenseReport">₹0</div>
+
+    <h4>Net Profit / Loss</h4>
+    <div class="number" id="netProfitReport">₹0</div>
+
+    <h4>Stock Purchased</h4>
+    <div id="inReport">0 Bags</div>
+
+    <h4>Stock Sold</h4>
+    <div id="outReport">0 Bags</div>
+</div>
+
+<!-- TRANSACTION HISTORY -->
+
+<div class="card">
+    <h3>Transaction History</h3>
+
+    <input id="searchBox" oninput="render()" placeholder="🔍 Search (product / party / date)">
+
+    <table>
+        <thead>
+            <tr>
+                <th>Date</th>
+                <th>Product</th>
+                <th>Party</th>
+                <th>Type</th>
+                <th>Qty</th>
+                <th></th>
+            </tr>
+        </thead>
+
+        <tbody id="history"></tbody>
+    </table>
+</div>
+
+<!-- EXPENSE HISTORY -->
+
+<div class="card">
+    <h3>Expense History</h3>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Date</th>
+                <th>Category</th>
+                <th>Description</th>
+                <th>Amount</th>
+                <th></th>
+            </tr>
+        </thead>
+
+        <tbody id="expenseHistory"></tbody>
+    </table>
+</div>
+
+<!-- TOOLS -->
+
+<div class="card">
+    <h3>Export / Share</h3>
+
+    <button class="blue" onclick="shareSummary()">
+        Today's Summary - WhatsApp
+    </button>
+
+    <button class="blue" onclick="exportCSV()">
+        Download Transactions (CSV / Excel)
+    </button>
+</div>
+
+<!-- BACKUP / RESTORE -->
+
+<div class="card">
+    <h3>Backup / Restore (बॅकअप)</h3>
+    <p class="small">
+        सगळा डेटा या फोनमध्येच साठवला जातो. रोज किंवा आठवड्यातून एकदा
+        बॅकअप डाउनलोड करून ठेवा (WhatsApp / Google Drive वर पाठवा).
+    </p>
+
+    <div class="small" id="lastBackup">Last backup: कधीच नाही</div>
+
+    <button class="orange" onclick="exportBackup()">
+        Download Backup
+    </button>
+
+    <label>Restore from Backup File</label>
+    <input type="file" id="restoreFile" accept=".json,application/json"
+           onchange="importBackup(event)">
+</div>
+
+<script>
+
+const LOW_STOCK = 5;
+
+// DATABASE
+
+function loadJSON(key, fallback) {
+    try {
+        let v = JSON.parse(localStorage.getItem(key));
+        return v === null || v === undefined ? fallback : v;
+    } catch (e) {
+        return fallback;
+    }
+}
+
+let inventory = loadJSON("inventory", {});
+
+let transactions = loadJSON("transactions", []);
+
+let expenses = loadJSON("expenses", []);
+
+// TODAY DATE
+
+function todayString() {
+
+    let d = new Date();
+
+    return d.getFullYear() + "-" +
+        String(d.getMonth()+1).padStart(2,"0") + "-" +
+        String(d.getDate()).padStart(2,"0");
+}
+
+document.getElementById("date").value = todayString();
+document.getElementById("expenseDate").value = todayString();
+document.getElementById("fromDate").value = todayString();
+document.getElementById("toDate").value = todayString();
+
+// SAVE DATA
+
+function saveData() {
+
+    localStorage.setItem(
+        "inventory", JSON.stringify(inventory)
+    );
+
+    localStorage.setItem(
+        "transactions", JSON.stringify(transactions)
+    );
+
+    localStorage.setItem(
+        "expenses", JSON.stringify(expenses)
+    );
+}
+
+// PARTY LABEL
+
+function changePartyLabel() {
+
+    let type = document.getElementById("type").value;
+
+    document.getElementById("partyLabel").innerText =
+        type === "in" ? "Supplier Name" : "Customer Name";
+
+    document.getElementById("party").placeholder =
+        type === "in" ? "Supplier Name" : "Customer Name";
+}
+
+// STOCK TRANSACTION
+
+function addTransaction() {
+
+    let type = document.getElementById("type").value;
+
+    let name = document.getElementById("name").value.trim();
+
+    let party = document.getElementById("party").value.trim();
+
+    let phone = document.getElementById("phone").value.trim();
+
+    let qty = Number(document.getElementById("qty").value);
+
+    let rate = Number(document.getElementById("rate").value);
+
+    let date = document.getElementById("date").value;
+
+    if (!name || !party || !date ||
+        !Number.isFinite(qty) ||
+        !Number.isFinite(rate) ||
+        qty <= 0 || rate <= 0) {
+
+        alert("सर्व माहिती योग्य भरा!");
+        return;
+    }
+
+    if (!inventory[name]) {
+
+        inventory[name] = {
+            qty: 0,
+            cost: 0
+        };
+    }
+
+    let product = inventory[name];
+
+    let amount = qty * rate;
+
+    let profit = 0;
+
+    if (type === "in") {
+
+        let totalCost =
+            (product.qty * product.cost) + amount;
+
+        product.qty += qty;
+
+        product.cost = totalCost / product.qty;
+
+    } else {
+
+        if (qty > product.qty) {
+
+            alert("पुरेसा Stock उपलब्ध नाही!");
+            return;
+        }
+
+        profit = (rate - product.cost) * qty;
+
+        product.qty -= qty;
+    }
+
+    transactions.push({
+        type: type,
+        name: name,
+        party: party,
+        phone: phone,
+        qty: qty,
+        rate: rate,
+        amount: amount,
+        profit: profit,
+        date: date
+    });
+
+    saveData();
+
+    render();
+
+    document.getElementById("name").value = "";
+    document.getElementById("party").value = "";
+    document.getElementById("phone").value = "";
+    document.getElementById("qty").value = "";
+    document.getElementById("rate").value = "";
+
+    alert("Transaction Saved Successfully!");
+}
+
+// ADD EXPENSE
+
+function addExpense() {
+
+    let category =
+        document.getElementById("expenseType").value;
+
+    let note =
+        document.getElementById("expenseNote").value.trim();
+
+    let amount =
+        Number(document.getElementById("expenseAmount").value);
+
+    let date =
+        document.getElementById("expenseDate").value;
+
+    if (!note || !date ||
+        !Number.isFinite(amount) || amount <= 0) {
+
+        alert("सर्व माहिती योग्य भरा!");
+        return;
+    }
+
+    expenses.push({
+        category: category,
+        note: note,
+        amount: amount,
+        date: date
+    });
+
+    saveData();
+
+    render();
+
+    document.getElementById("expenseNote").value = "";
+    document.getElementById("expenseAmount").value = "";
+
+    alert("Expense Saved Successfully!");
+}
+
+// SAFE TEXT DISPLAY
+
+function escapeHTML(value) {
+
+    return String(value ?? "").replace(/[&<>"']/g, c => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[c]);
+}
+
+// DASHBOARD AND HISTORY
+
+function render() {
+
+    let totalStock = 0;
+    let products = 0;
+    let todaySales = 0;
+    let totalProfit = 0;
+    let todayExpense = 0;
+
+    let stockHTML = "";
+
+    for (let name in inventory) {
+
+        let p = inventory[name];
+
+        if (p.qty > 0) products++;
+
+        totalStock += p.qty;
+
+        stockHTML += `
+        <tr>
+            <td>${escapeHTML(name)}</td>
+            <td class="${p.qty <= LOW_STOCK ? 'low' : ''}">${p.qty}${p.qty <= LOW_STOCK ? ' ⚠' : ''}</td>
+            <td>₹${Number(p.cost).toFixed(2)}</td>
+        </tr>`;
+    }
+
+    transactions.forEach(t => {
+
+        if (t.date === todayString() && t.type === "out") {
+            todaySales += t.amount;
+        }
+
+        if (t.type === "out") {
+            totalProfit += t.profit || 0;
+        }
+    });
+
+    expenses.forEach(e => {
+
+        if (e.date === todayString()) {
+            todayExpense += e.amount;
+        }
+    });
+
+    document.getElementById("products").innerText =
+        products;
+
+    document.getElementById("stock").innerText =
+        totalStock + " Bags";
+
+    document.getElementById("sales").innerText =
+        "₹" + todaySales.toFixed(2);
+
+    document.getElementById("profit").innerText =
+        "₹" + totalProfit.toFixed(2);
+
+    document.getElementById("todayExpenses").innerText =
+        "₹" + todayExpense.toFixed(2);
+
+    let todayNet = 0;
+
+    transactions.forEach(t => {
+        if (t.date === todayString() && t.type === "out") {
+            todayNet += t.profit || 0;
+        }
+    });
+
+    todayNet -= todayExpense;
+
+    let netElement = document.getElementById("todayNet");
+
+    netElement.innerText = "₹" + todayNet.toFixed(2);
+    netElement.className =
+        todayNet < 0 ? "number loss" : "number";
+
+    document.getElementById("stockList").innerHTML =
+        stockHTML;
+
+    let historyHTML = "";
+
+    let q = (document.getElementById("searchBox").value || "").toLowerCase();
+
+    transactions.map((t, i) => ({t, i})).reverse()
+    .filter(({t}) => !q || (t.name + " " + (t.party || "") + " " + t.date).toLowerCase().includes(q))
+    .forEach(({t, i}) => {
+
+        historyHTML += `
+        <tr>
+            <td>${escapeHTML(t.date)}</td>
+            <td>${escapeHTML(t.name)}</td>
+            <td>${escapeHTML(t.party || "-")}</td>
+            <td>${t.type === "in" ? "IN" : "OUT"}</td>
+            <td>${t.qty}</td>
+            <td><button class="del" onclick="deleteTransaction(${i})">✕</button></td>
+        </tr>`;
+    });
+
+    document.getElementById("history").innerHTML =
+        historyHTML;
+
+    let expenseHTML = "";
+
+    expenses.map((e, i) => ({e, i})).reverse().forEach(({e, i}) => {
+
+        expenseHTML += `
+        <tr>
+            <td>${escapeHTML(e.date)}</td>
+            <td>${escapeHTML(e.category)}</td>
+            <td>${escapeHTML(e.note)}</td>
+            <td>₹${Number(e.amount).toFixed(2)}</td>
+            <td><button class="del" onclick="deleteExpense(${i})">✕</button></td>
+        </tr>`;
+    });
+
+    document.getElementById("expenseHistory").innerHTML =
+        expenseHTML;
+
+    updateLists();
+    showReport();
+}
+
+// DATE WISE REPORT
+
+function showReport(manual) {
+
+    let from = document.getElementById("fromDate").value;
+
+    let to = document.getElementById("toDate").value;
+
+    if (!from || !to || from > to) {
+        if (manual) alert("योग्य From Date आणि To Date निवडा!");
+        return;
+    }
+
+    let purchase = 0;
+    let sales = 0;
+    let profit = 0;
+    let inQty = 0;
+    let outQty = 0;
+    let totalExpenses = 0;
+
+    transactions.forEach(t => {
+
+        if (t.date >= from && t.date <= to) {
+
+            if (t.type === "in") {
+
+                purchase += t.amount;
+                inQty += t.qty;
+
+            } else {
+
+                sales += t.amount;
+                profit += t.profit || 0;
+                outQty += t.qty;
+            }
+        }
+    });
+
+    expenses.forEach(e => {
+
+        if (e.date >= from && e.date <= to) {
+
+            totalExpenses += e.amount;
+        }
+    });
+
+    let netProfit = profit - totalExpenses;
+
+    document.getElementById("purchaseReport").innerText =
+        "₹" + purchase.toFixed(2);
+
+    document.getElementById("salesReport").innerText =
+        "₹" + sales.toFixed(2);
+
+    document.getElementById("profitReport").innerText =
+        "₹" + profit.toFixed(2);
+
+    document.getElementById("expenseReport").innerText =
+        "₹" + totalExpenses.toFixed(2);
+
+    let netElement =
+        document.getElementById("netProfitReport");
+
+    netElement.innerText =
+        "₹" + netProfit.toFixed(2);
+
+    netElement.className =
+        netProfit < 0 ? "number loss" : "number";
+
+    document.getElementById("inReport").innerText =
+        inQty + " Bags";
+
+    document.getElementById("outReport").innerText =
+        outQty + " Bags";
+}
+
+// BACKUP
+
+function showLastBackup() {
+
+    let t = localStorage.getItem("lastBackup");
+
+    document.getElementById("lastBackup").innerText =
+        "Last backup: " + (t ? t : "कधीच नाही");
+}
+
+function exportBackup() {
+
+    let data = {
+        app: "FeedStockManager",
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        inventory: inventory,
+        transactions: transactions,
+        expenses: expenses
+    };
+
+    let blob = new Blob(
+        [JSON.stringify(data, null, 2)],
+        { type: "application/json" }
+    );
+
+    let url = URL.createObjectURL(blob);
+
+    let a = document.createElement("a");
+
+    a.href = url;
+    a.download = "feedstock-backup-" + todayString() + ".json";
+
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+
+    localStorage.setItem(
+        "lastBackup", todayString() + " " +
+        new Date().toTimeString().slice(0, 5)
+    );
+
+    showLastBackup();
+}
+
+function importBackup(event) {
+
+    let file = event.target.files[0];
+
+    if (!file) return;
+
+    let reader = new FileReader();
+
+    reader.onload = function () {
+
+        try {
+
+            let data = JSON.parse(reader.result);
+
+            if (data.app !== "FeedStockManager" ||
+                typeof data.inventory !== "object" ||
+                !Array.isArray(data.transactions) ||
+                !Array.isArray(data.expenses)) {
+
+                throw new Error("invalid");
+            }
+
+            if (!confirm(
+                "सध्याचा सगळा डेटा बदलून या बॅकअपचा डेटा येईल. चालेल का?"
+            )) {
+                event.target.value = "";
+                return;
+            }
+
+            inventory = data.inventory;
+            transactions = data.transactions;
+            expenses = data.expenses;
+
+            saveData();
+            render();
+
+            alert("Backup Restore झाला!");
+
+        } catch (e) {
+
+            alert("ही फाईल योग्य बॅकअप फाईल नाही!");
+        }
+
+        event.target.value = "";
+    };
+
+    reader.readAsText(file);
+}
+
+// DELETE (stock and profit are recalculated from scratch)
+
+function replay(list) {
+
+    let inv = {};
+
+    for (let t of list) {
+
+        if (!inv[t.name]) inv[t.name] = { qty: 0, cost: 0 };
+
+        let p = inv[t.name];
+
+        if (t.type === "in") {
+
+            let total = p.qty * p.cost + t.amount;
+            p.qty += t.qty;
+            p.cost = total / p.qty;
+
+        } else {
+
+            if (t.qty > p.qty + 1e-9) return null;
+
+            t.profit = (t.rate - p.cost) * t.qty;
+            p.qty -= t.qty;
+        }
+    }
+
+    return inv;
+}
+
+function deleteTransaction(i) {
+
+    if (!confirm("ही entry delete करायची? Stock आणि नफा पुन्हा मोजला जाईल.")) return;
+
+    let rest = transactions
+        .filter((_, idx) => idx !== i)
+        .map(t => ({ ...t }));
+
+    let inv = replay(rest);
+
+    if (!inv) {
+        alert("ही entry delete केली तर पुढच्या विक्रीला Stock कमी पडेल. आधी ती विक्री delete करा.");
+        return;
+    }
+
+    transactions = rest;
+    inventory = inv;
+
+    saveData();
+    render();
+}
+
+function deleteExpense(i) {
+
+    if (!confirm("हा खर्च delete करायचा?")) return;
+
+    expenses.splice(i, 1);
+
+    saveData();
+    render();
+}
+
+// PRODUCT / PARTY SUGGESTIONS
+
+function updateLists() {
+
+    let parties = [...new Set(transactions.map(t => t.party).filter(Boolean))];
+
+    document.getElementById("productList").innerHTML =
+        Object.keys(inventory).map(n => `<option value="${escapeHTML(n)}">`).join("");
+
+    document.getElementById("partyList").innerHTML =
+        parties.map(n => `<option value="${escapeHTML(n)}">`).join("");
+}
+
+// CSV EXPORT
+
+function exportCSV() {
+
+    let q = v => '"' + String(v ?? "").replace(/"/g, '""') + '"';
+
+    let rows = [["Date", "Type", "Product", "Party", "Phone", "Qty", "Rate", "Amount", "Profit"]];
+
+    transactions.forEach(t => rows.push([
+        t.date, t.type === "in" ? "IN" : "OUT", t.name, t.party,
+        t.phone, t.qty, t.rate, t.amount, t.profit
+    ]));
+
+    let csv = "\uFEFF" + rows.map(r => r.map(q).join(",")).join("\n");
+
+    let url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+
+    let a = document.createElement("a");
+    a.href = url;
+    a.download = "feedstock-transactions-" + todayString() + ".csv";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
+// WHATSAPP SUMMARY
+
+function shareSummary() {
+
+    let g = id => document.getElementById(id).innerText;
+
+    let text =
+        "FeedStock - " + todayString() + "\n" +
+        "Sales: " + g("sales") + "\n" +
+        "Expenses: " + g("todayExpenses") + "\n" +
+        "Net Profit/Loss: " + g("todayNet") + "\n" +
+        "Total Stock: " + g("stock");
+
+    window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank");
+}
+
+// START APP
+
+render();
+
+changePartyLabel();
+
+showLastBackup();
+
+// KEEP DATA SAFE FROM AUTO-CLEANUP
+
+if (navigator.storage && navigator.storage.persist) {
+    navigator.storage.persist();
+}
+
+// OFFLINE SUPPORT (PWA)
+
+if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+        navigator.serviceWorker.register("sw.js").catch(() => {});
+    });
+}
+
+</script>
+
+</body>
+</html>
